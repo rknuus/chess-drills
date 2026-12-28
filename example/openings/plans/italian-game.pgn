@@ -1,0 +1,14 @@
+[Event "Italian Game plans"]
+[White "Italian Game (example)"]
+[Black "Drag the king out"]
+[Result "*"]
+[Plan "Drag the king out"]
+[PlanFrom "6"]
+[Right "Sacrifice the knight on f7"]
+[Wrong1 "Trade the bishop on d5|Black recaptures with the queen, which attacks g2, and your best attacking piece is gone."]
+[Wrong2 "Retreat the knight to f3|Safe, but the attack is over and Black has an easy game."]
+[Why "Black has developed only two pieces and the king stands in the centre. A knight is a fair price for a king that has to walk to e6."]
+[Arrows "g5f7 d1f3 c4d5"]
+[Source "The Fried Liver Attack"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 { Hint: Do it now, before Black can castle. } Kxf7 7. Qf3+ { Hint: Give check and attack the knight in the centre. } Ke6 8. Nc3 { Hint: Attack the pinned knight once more. } *

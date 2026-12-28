@@ -1,0 +1,26 @@
+[Event "Italian Game (example)"]
+[White "Italian Game (example)"]
+[Black "Two Knights Defence"]
+[Result "*"]
+[Side "white"]
+[Drill "Two Knights Defence"]
+[TrainFrom "1"]
+
+1. e4 { Hint: Start with the king's pawn. } e5 2. Nf3 { Hint: Attack the pawn with a developing move. } Nc6
+3. Bc4 { Hint: Aim a bishop at the weakest point next to the black king. Note: That point is f7. } Nf6
+4. Ng5 { Hint: Attack f7 a second time. } ( 4. d3 $5 { Note: Calm and good. This drill trains the attack. } ) 4... d5
+( 4... Bc5 5. Bxf7+ { Hint: Take the pawn with the piece that is harder to trap. Note: The Traxler Counterattack. Black gives the pawn for activity. } )
+5. exd5 { Hint: The bishop is attacked. Capture the attacker. } Na5
+( 5... Nxd5 6. Nxf7 { Hint: Sacrifice a piece to drag the king into the open. Note: The Fried Liver Attack. } Kxf7 7. Qf3+ { Hint: Give check and attack the knight in the centre. } Ke6 8. Nc3 { Hint: Attack the pinned knight once more. } )
+6. Bb5+ { Hint: Your bishop is attacked. Move it with check. } c6 7. dxc6 { Hint: Open the position with a capture. } bxc6 8. Bd3 { Hint: Retreat to a square where the bishop protects e4 and looks at h7. } *
+
+[Event "Italian Game (example)"]
+[White "Italian Game (example)"]
+[Black "Giuoco Piano"]
+[Result "*"]
+[Side "white"]
+[Drill "Giuoco Piano"]
+[TrainFrom "4"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 { Hint: Prepare a big pawn centre. } Nf6 5. d4 { Hint: Take the centre and attack the bishop. } ( 5. d3 $5 { Note: The quiet main line. } )
+5... exd4 6. cxd4 { Hint: Recapture with the pawn you prepared. } Bb4+ 7. Bd2 { Hint: Block the check with a developing move. } *

@@ -1,0 +1,23 @@
+[Event "Italian Game phases"]
+[White "Italian Game (example)"]
+[Black "Develop towards f7"]
+[Result "*"]
+[Phase "Develop towards f7"]
+[PhaseFrom "1"]
+[Goal "Take the centre and develop with threats."]
+[Done "The knight is on f3 and the bishop on c4 looks at f7."]
+[Arrows "c4f7"]
+
+1. e4 { Opens lines for the queen and the bishop. } e5 2. Nf3 { Attacks e5. } Nc6 3. Bc4 { Looks at f7, which only the king protects. } *
+
+[Event "Italian Game phases"]
+[White "Italian Game (example)"]
+[Black "Build the centre"]
+[Result "*"]
+[Phase "Build the centre"]
+[PhaseFrom "4"]
+[Goal "Get pawns on d4 and e4."]
+[Done "Two pawns stand side by side in the centre."]
+[Arrows "d4d5 e4e5"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 { Prepares the push of the d-pawn. } Nf6 5. d4 { Gains time against the bishop. } exd4 6. cxd4 { The centre stands. } *
