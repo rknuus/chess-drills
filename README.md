@@ -5,7 +5,7 @@ A small web app for training chess openings and typical middlegame plans. It run
 You write the lines as PGN files. The app turns them into drills:
 
 - **Drills:** play your side of an opening. After a wrong move you try again, and a hint explains the idea without giving the move away.
-- **Walk through the phases:** see an opening move by move, with an explanation for each move.
+- **Walkthroughs:** see a whole line from the first move, with an explanation for each move. Longer lines are divided into phases.
 - **Find the plan:** choose the right plan for a position, see why the others fail, then play the key moves.
 - **Sprint:** random positions against the clock. It ends after three minutes or three mistakes, and then you review the mistakes.
 
@@ -69,15 +69,16 @@ The file has the same name as the opening. Every game is one position, with all 
 | `Arrows` | Squares for the arrows, for example `h2h3 d2h6` |
 | `Source` | Where the position comes from |
 
-### Phases: `content/openings/phases/<name>.pgn`
-Every game is one phase. The comments on your own moves are shown.
+### Walkthroughs: `content/openings/phases/<name>.pgn`
+Every game is one phase, with all moves from the start. The phases of a walkthrough form one game: each one continues where the last one ended. The comments on your own moves are shown.
 
 | Header | Meaning |
 |---|---|
+| `Walk` | Name of the walkthrough. Phases with the same name belong together |
 | `Phase` | Title |
 | `PhaseFrom` | Move number of your first explained move |
 | `Goal` | What the phase is for, shown first |
-| `Done` | How to see that the phase is finished |
+| `Done` | How to see that the phase is finished (optional) |
 | `Arrows` | Squares for the arrows in the last position |
 
 ## Development

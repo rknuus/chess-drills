@@ -4,12 +4,12 @@
   import type { TreeNode } from './content';
   import { movesTo } from './drill';
   import type { Course } from './openings';
-  import { phaseKey } from './phases';
+  import { phaseKey, type Walk } from './phases';
   import { isSolved, record } from './progress.svelte';
 
-  let { opening, onclose }: { opening: Course; onclose: () => void } = $props();
+  let { opening, walk, onclose }: { opening: Course; walk: Walk; onclose: () => void } = $props();
 
-  const phases = untrack(() => opening.phases);
+  const phases = untrack(() => walk.phases);
   const seen = (i: number) => isSolved(opening.id, phaseKey(phases[i]!));
   const firstNew = phases.findIndex((_, i) => !seen(i));
   let index = $state(Math.max(0, firstNew));
@@ -58,9 +58,10 @@
 
 <header class="bar">
   <button class="quiet" onclick={onclose}>‹ Back</button>
-  <strong>Phases</strong>
-  <span class="num">{index + 1}/{phases.length}</span>
+  <strong>{walk.title}</strong>
+  <span class="num">{#if phases.length > 1}{index + 1}/{phases.length}{/if}</span>
 </header>
+{#if phases.length > 1}
 <nav class="phases" aria-label="Phases">
   {#each phases as p, i}
     <button class:current={i === index} aria-current={i === index ? 'step' : undefined} aria-label={`${i + 1}. ${p.title}`} onclick={() => go(i, 0)}>
@@ -68,6 +69,7 @@
     </button>
   {/each}
 </nav>
+{/if}
 
 <Board fen={shown.fen} side={opening.side} active={false} lastMove={shown.squares} {shapes} onmove={() => {}} />
 
@@ -82,7 +84,7 @@
     <p>{phase.goal}</p>
   {:else}
     <p><strong>{movesTo(phase.steps[step - 1]!.node).split(' ').at(-1)}</strong> {phase.steps[step - 1]!.text}</p>
-    {#if last}<p class="hint"><strong>Phase done when:</strong> {phase.done}</p>{/if}
+    {#if last && phase.done}<p class="hint"><strong>Phase done when:</strong> {phase.done}</p>{/if}
   {/if}
   <p class="moves">{movesTo(shown)}</p>
 </div>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Drill as DrillData, Opening, TreeNode } from './lib/content';
   import Phases from './lib/Phases.svelte';
-  import { phaseKey } from './lib/phases';
+  import { phaseKey, type Walk } from './lib/phases';
   import Plans from './lib/Plans.svelte';
   import { planKey } from './lib/plans';
   import Drill from './lib/Drill.svelte';
@@ -14,7 +14,7 @@
     | { name: 'home' }
     | { name: 'opening'; opening: Course }
     | { name: 'drill'; opening: Course; drill: DrillData }
-    | { name: 'phases'; opening: Course }
+    | { name: 'walk'; opening: Course; walk: Walk }
     | { name: 'plans'; opening: Course }
     | { name: 'sprint'; opening: Course; scope: string; pool: TreeNode[] };
   let screen = $state.raw<Screen>({ name: 'home' });
@@ -24,7 +24,7 @@
   const home = () => (screen = { name: 'home' });
   const show = (o: Course) => (screen = { name: 'opening', opening: o });
   const plansDone = (o: Course) => o.plans.filter(p => isSolved(o.id, planKey(p))).length;
-  const phasesSeen = (o: Course) => o.phases.filter(p => isSolved(o.id, phaseKey(p))).length;
+  const phasesSeen = (o: Course, w: Walk) => w.phases.filter(p => isSolved(o.id, phaseKey(p))).length;
   const label = (done: number, all: number) => (done === all ? '✓ 100%' : `${Math.floor((100 * done) / all)}%`);
   const count = (o: Opening, ps: TreeNode[]) => ps.filter(p => isSolved(o.id, p.key)).length;
 
@@ -61,9 +61,9 @@
   {#if screen.name === 'drill'}
     {const o = $derived(screen.opening)}
     <Drill opening={o} drill={screen.drill} onclose={() => show(o)} />
-  {:else if screen.name === 'phases'}
+  {:else if screen.name === 'walk'}
     {const o = $derived(screen.opening)}
-    <Phases opening={o} onclose={() => show(o)} />
+    <Phases opening={o} walk={screen.walk} onclose={() => show(o)} />
   {:else if screen.name === 'plans'}
     {const o = $derived(screen.opening)}
     <Plans opening={o} onclose={() => show(o)} />
@@ -78,16 +78,18 @@
     <button class="main wide" onclick={() => (screen = { name: 'sprint', opening: o, scope: o.name, pool: o.positions })}>
       Sprint <small>3 minutes, best {best(o.name)}</small>
     </button>
-    {#if o.phases.length}
-      <h2 class="group">Overview</h2>
+    {#if o.walks.length}
+      <h2 class="group">Walkthroughs</h2>
       <ul class="drills">
-        <li>
-          <button onclick={() => (screen = { name: 'phases', opening: o })}>
-            <span>Walk through the phases</span>
-            <span class="num">{phasesSeen(o)}/{o.phases.length}</span>
-            <progress max={o.phases.length} value={phasesSeen(o)} aria-label="Seen"></progress>
-          </button>
-        </li>
+        {#each o.walks as w (w.title)}
+          <li>
+            <button onclick={() => (screen = { name: 'walk', opening: o, walk: w })}>
+              <span>{w.title}</span>
+              <span class="num">{w.phases.length > 1 ? `${phasesSeen(o, w)}/${w.phases.length}` : phasesSeen(o, w) ? '✓' : ''}</span>
+              <progress max={w.phases.length} value={phasesSeen(o, w)} aria-label="Seen"></progress>
+            </button>
+          </li>
+        {/each}
       </ul>
     {/if}
     <h2 class="group">Opening drills</h2>
