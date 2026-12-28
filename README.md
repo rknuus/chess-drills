@@ -34,10 +34,10 @@ For new or changed drills repeat steps 2 and 3. The new file replaces the old on
 iOS manages the storage and may delete it in rare cases, so save your progress now and then.
 
 ## Rules
-- A position is solved when you find the move at the first try and without a hint. A later mistake reopens it, also in a sprint.
-- A drill skips moves you have solved and jumps to the next open position.
+- The percentage of a drill counts the moves you find at the first try and without a hint, in one run. After a mistake you try again and go on, but 100% then needs a new run.
+- "Start again" begins a new run at any time. If you leave a drill, the run continues next time.
+- The list shows your best run, so starting again never costs you anything. A sprint does not change it.
 - Moves that are fine but not trained are not counted as mistakes.
-- A plan you miss comes back in the same round.
 
 ## Write your own drills
 Put your files in a folder `content/` with the same structure as `example/`. The example is then no longer used. Restart the app after changes.

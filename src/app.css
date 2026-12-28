@@ -41,6 +41,13 @@ progress::-moz-progress-bar { background: var(--accent); }
 .bar strong { text-align: center; line-height: 1.2; }
 .bar .num { min-width: 3.2em; text-align: right; }
 .bar + progress { margin: 4px 0 10px; }
+.runbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); margin: 4px 0 10px; }
+.runbar i { background: var(--accent); transition: width .3s; }
+.runbar .miss { background: var(--bad); }
+.runfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 16px; padding-top: 10px; font-size: .92rem; }
+.runfoot button { flex: none; }
+p.missed { margin: 0; }
+ul.missed { margin: 4px 0 14px; font-size: .92rem; }
 .moves { color: var(--dim); font-size: .85rem; margin: 8px 0; min-height: 2.6em; }
 .panel { min-height: 120px; }
 .hint { background: var(--hint); border-radius: 8px; padding: 10px 12px; }

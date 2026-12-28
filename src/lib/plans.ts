@@ -39,3 +39,6 @@ export function loadPlans(pgn: string, side: Side): PlanPosition[] {
     };
   });
 }
+
+/** Name of the plan drill of an opening in the saved runs. */
+export const plansId = (opening: string): string => `${opening}|plans`;

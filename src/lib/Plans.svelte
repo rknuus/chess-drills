@@ -4,8 +4,10 @@
   import { goodMoves, judge, sanOf, type TreeNode } from './content';
   import { movesTo } from './drill';
   import type { Course } from './openings';
-  import { planKey, type PlanOption, type PlanPosition } from './plans';
-  import { isSolved, record } from './progress.svelte';
+  import { planKey, plansId, type PlanOption, type PlanPosition } from './plans';
+  import { answer as count, record, restart, run, runView } from './progress.svelte';
+  import RunBar from './RunBar.svelte';
+  import RunEnd from './RunEnd.svelte';
 
   let { opening, onclose }: { opening: Course; onclose: () => void } = $props();
 
@@ -17,7 +19,6 @@
   let tried = $state.raw<PlanOption[]>([]);
   let node = $state.raw<TreeNode>(plans[0]!.start);
   let phase = $state<Phase>('choose');
-  let clean = $state(true);
   let hint = $state(false);
   let answer = $state(false);
   let failed = $state(false);
@@ -27,7 +28,9 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(timer));
 
-  const solved = $derived(plans.filter(p => isSolved(opening.id, planKey(p))).length);
+  const id = untrack(() => plansId(opening.id));
+  const now = $derived(runView(id, plans.map(planKey)));
+  const missed = $derived(plans.filter(p => run(id).wrong.includes(planKey(p))).map(p => p.title));
   const shapes = $derived(
     phase === 'card' ? plan.arrows.map(([a, b]) => ({ orig: a as 'a1', dest: b as 'a1', brush: 'green' }))
     : answer && phase === 'think' ? goodMoves(node).map(m => ({ orig: m.squares![0] as 'a1', dest: m.squares![1] as 'a1', brush: 'green' }))
@@ -43,23 +46,38 @@
   }
 
   function begin() {
-    const open = plans.filter(p => !isSolved(opening.id, planKey(p)));
-    queue = shuffle(open.length ? open : plans);
+    const { right, wrong } = run(id);
+    queue = shuffle(plans.filter(p => !right.includes(planKey(p)) && !wrong.includes(planKey(p))));
+    if (queue.length) next(); else startOver();
+  }
+
+  function startOver() {
+    clearTimeout(timer);
+    restart(id);
+    queue = shuffle(plans);
     next();
+  }
+
+  /** Only the first answer counts: a wrong plan, a wrong move or a hint makes the position missed. */
+  function score(right: boolean) {
+    const key = planKey(plan), r = run(id);
+    if (r.right.includes(key) || r.wrong.includes(key)) return;
+    record(opening.id, key, right);
+    count(id, key, right);
   }
 
   function next() {
     const p = queue.shift();
     if (!p) { phase = 'done'; return; }
     plan = p; node = p.start; options = shuffle(p.options); tried = [];
-    clean = true; hint = answer = failed = false; message = note = '';
+    hint = answer = failed = false; message = note = '';
     phase = 'choose';
   }
 
   function choose(o: PlanOption) {
     tried = [...tried, o];
     if (o.right) phase = 'think';
-    else clean = false;
+    else score(false);
   }
 
   function move(from: string, to: string) {
@@ -69,7 +87,7 @@
       const j = child ? { quality: child.quality, note: child.note } : judge(opening, node, san);
       note = j.note;
       if (j.quality === 'good' || j.quality === 'playable') { message = `${san} is playable too, but look for a stronger move.`; reset++; return; }
-      clean = false; failed = true; message = `${san} is not the move.`; phase = 'wrong';
+      score(false); failed = true; message = `${san} is not the move.`; phase = 'wrong';
       return;
     }
     message = `✓ ${san}`; note = child.note; node = child; hint = answer = failed = false; phase = 'wait';
@@ -83,15 +101,13 @@
   }
 
   function finish() {
-    record(opening.id, planKey(plan), clean);
-    // A plan that was not found at once comes back at the end of this round.
-    if (!clean) queue.push(plan);
+    score(true);
     phase = 'card';
   }
 
   function again() { reset++; message = note = ''; phase = 'think'; }
-  function help() { hint = true; clean = false; }
-  function show() { answer = true; clean = false; if (phase === 'wrong') again(); }
+  function help() { hint = true; score(false); }
+  function show() { answer = true; if (phase === 'wrong') again(); }
   function key(e: KeyboardEvent) {
     if (e.key !== 'Enter' || (phase !== 'wrong' && phase !== 'card')) return;
     e.preventDefault();
@@ -106,21 +122,16 @@
 <header class="bar">
   <button class="quiet" onclick={onclose}>‹ Back</button>
   <strong>Middlegame plans</strong>
-  <span class="num">{solved}/{plans.length}</span>
+  <span class="num">{now.right}/{plans.length}</span>
 </header>
-<progress max={plans.length} value={solved} aria-label="Solved plans"></progress>
+<RunBar run={now} total={plans.length} />
 
 <Board fen={phase === 'card' ? plan.start.fen : node.fen} side={opening.side} active={phase === 'think'}
   lastMove={phase === 'card' ? null : node.squares} {shapes} {reset} onmove={move} />
 
 <div class="panel" aria-live="polite">
   {#if phase === 'done'}
-    <h2>All plans solved</h2>
-    <p>You found every plan and its key moves at the first try.</p>
-    <div class="row">
-      <button class="main" onclick={onclose}>Back to the drills</button>
-      <button onclick={begin}>Play them again</button>
-    </div>
+    <RunEnd run={now} total={plans.length} {missed} onrestart={startOver} {onclose} />
   {:else if phase === 'choose'}
     <h2 class="ask">What is your plan?</h2>
     <ul class="options">
@@ -149,3 +160,9 @@
     </div>
   {/if}
 </div>
+{#if phase !== 'done' && now.right + now.wrong}
+  <div class="runfoot">
+    <span class="dim">{now.wrong ? `${now.wrong} missed. 100% is only possible in a new run.` : 'Nothing missed so far.'}</span>
+    <button onclick={startOver}>Start again</button>
+  </div>
+{/if}

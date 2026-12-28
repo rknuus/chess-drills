@@ -1,18 +1,20 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import Board from './Board.svelte';
-  import { judge, sanOf, type Drill, type Opening, type TreeNode } from './content';
+  import { goodMoves, judge, sanOf, type Drill, type Opening, type TreeNode } from './content';
   import { chooseReply, movesTo, nextStart } from './drill';
-  import { isSolved, record } from './progress.svelte';
+  import { answer as count, record, restart, run, runView } from './progress.svelte';
+  import RunBar from './RunBar.svelte';
+  import RunEnd from './RunEnd.svelte';
 
   let { opening, drill, onclose }: { opening: Opening; drill: Drill; onclose: () => void } = $props();
 
   type Phase = 'think' | 'wrong' | 'wait' | 'done';
+  /** Positions without an answer in this run. */
   let pending = new Set<string>();
   let node = $state.raw<TreeNode>(drill.root);
   let shown = $state.raw<TreeNode>(drill.root);
   let phase = $state<Phase>('wait');
-  let clean = true;
   let failed = $state(false);
   let hint = $state(false);
   let answer = $state(false);
@@ -22,7 +24,8 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const total = drill.positions.length;
-  const solved = $derived(drill.positions.filter(p => isSolved(opening.id, p.key)).length);
+  const now = $derived(runView(drill.id, drill.positions.map(p => p.key)));
+  const missed = $derived(drill.positions.filter(p => run(drill.id).wrong.includes(p.key)).map(p => goodMoves(p).map(movesTo).join(' or ')));
   const targets = $derived(node.children.filter(c => c.quality === 'good'));
   const shapes = $derived(answer && phase !== 'wait'
     ? targets.flatMap(t => t.squares ? [{ orig: t.squares[0] as 'a1', dest: t.squares[1] as 'a1', brush: 'green' }] : []) : []);
@@ -31,9 +34,24 @@
   onDestroy(() => clearTimeout(timer));
 
   function begin() {
-    const open = drill.positions.filter(p => !isSolved(opening.id, p.key));
-    pending = new Set((open.length ? open : drill.positions).map(p => p.key));
+    const { right, wrong } = run(drill.id);
+    pending = new Set(drill.positions.map(p => p.key).filter(k => !right.includes(k) && !wrong.includes(k)));
+    if (!pending.size) { startOver(); return; }
     startLine();
+  }
+
+  function startOver() {
+    restart(drill.id);
+    pending = new Set(drill.positions.map(p => p.key));
+    failed = hint = answer = false;
+    startLine();
+  }
+
+  /** Counts the first answer to the position. Everything after that is practice. */
+  function score(right: boolean) {
+    if (!pending.delete(node.key)) return;
+    record(opening.id, node.key, right);
+    count(drill.id, node.key, right);
   }
 
   function startLine() {
@@ -50,7 +68,7 @@
     node = shown = n;
     // Without a trained move here the line is over.
     if (!n.children.some(c => c.quality === 'good')) { later(1400, startLine); return; }
-    clean = true; failed = hint = answer = false;
+    failed = hint = answer = false;
     if (n.note) note = n.note;
     phase = 'think';
   }
@@ -66,13 +84,12 @@
         reset++;
         return;
       }
-      clean = false; failed = true;
+      score(false); failed = true;
       message = `${san ?? 'That'} is not the move.`;
       phase = 'wrong';
       return;
     }
-    record(opening.id, node.key, clean);
-    if (clean) pending.delete(node.key);
+    score(true);
     message = `✓ ${hit.san}`; note = hit.note;
     node = shown = hit;
     phase = 'wait';
@@ -83,8 +100,8 @@
   }
 
   function again() { reset++; message = ''; note = ''; phase = 'think'; }
-  function help() { hint = true; clean = false; }
-  function show() { answer = true; clean = false; if (phase === 'wrong') again(); }
+  function help() { hint = true; score(false); }
+  function show() { answer = true; if (phase === 'wrong') again(); }
   function key(e: KeyboardEvent) { if (phase === 'wrong' && e.key === 'Enter') { e.preventDefault(); again(); } }
 
   begin();
@@ -95,21 +112,16 @@
 <header class="bar">
   <button class="quiet" onclick={onclose}>‹ Back</button>
   <strong>{drill.name}</strong>
-  <span class="num">{solved}/{total}</span>
+  <span class="num">{now.right}/{total}</span>
 </header>
-<progress max={total} value={solved} aria-label="Solved positions"></progress>
+<RunBar run={now} {total} />
 
 <Board fen={shown.fen} side={opening.side} active={phase === 'think'} lastMove={shown.squares} {shapes} {reset} onmove={move} />
 <p class="moves">{movesTo(shown) || 'Starting position'}</p>
 
 <div class="panel" aria-live="polite">
   {#if phase === 'done'}
-    <h2>Drill solved</h2>
-    <p>You found every move of this drill at the first try.</p>
-    <div class="row">
-      <button class="main" onclick={onclose}>Back to the drills</button>
-      <button onclick={begin}>Play it again</button>
-    </div>
+    <RunEnd run={now} {total} {missed} onrestart={startOver} {onclose} />
   {:else}
     {#if message}<p class={{ good: phase === 'wait', bad: phase === 'wrong' }}><strong>{message}</strong></p>{/if}
     {#if note}<p>{note}</p>{/if}
@@ -122,3 +134,9 @@
     </div>
   {/if}
 </div>
+{#if phase !== 'done' && now.right + now.wrong}
+  <div class="runfoot">
+    <span class="dim">{now.wrong ? `${now.wrong} missed. 100% is only possible in a new run.` : 'Nothing missed so far.'}</span>
+    <button onclick={startOver}>Start again</button>
+  </div>
+{/if}

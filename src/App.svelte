@@ -1,13 +1,13 @@
 <script lang="ts">
-  import type { Drill as DrillData, Opening, TreeNode } from './lib/content';
+  import type { Drill as DrillData, TreeNode } from './lib/content';
   import Phases from './lib/Phases.svelte';
   import { phaseKey, type Walk } from './lib/phases';
   import Plans from './lib/Plans.svelte';
-  import { planKey } from './lib/plans';
+  import { planKey, plansId } from './lib/plans';
   import Drill from './lib/Drill.svelte';
   import type { Course } from './lib/openings';
   import { builtIn, courses, isPack, loadPack, packJson } from './lib/library.svelte';
-  import { best, exportJson, importJson, isSolved } from './lib/progress.svelte';
+  import { best, exportJson, importJson, isSolved, percent, runView } from './lib/progress.svelte';
   import Sprint from './lib/Sprint.svelte';
 
   type Screen =
@@ -23,10 +23,16 @@
   $effect(() => { void screen; scrollTo(0, 0); });
   const home = () => (screen = { name: 'home' });
   const show = (o: Course) => (screen = { name: 'opening', opening: o });
-  const plansDone = (o: Course) => o.plans.filter(p => isSolved(o.id, planKey(p))).length;
+  /** Best single run of every drill of an opening. */
+  const drillBest = (d: DrillData) => runView(d.id, d.positions.map(p => p.key)).best;
+  const plansBest = (o: Course) => runView(plansId(o.id), o.plans.map(planKey)).best;
+  const results = (o: Course) => [
+    ...o.drills.map(d => ({ best: drillBest(d), total: d.positions.length })),
+    ...(o.plans.length ? [{ best: plansBest(o), total: o.plans.length }] : []),
+  ];
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const phasesSeen = (o: Course, w: Walk) => w.phases.filter(p => isSolved(o.id, phaseKey(p))).length;
-  const label = (done: number, all: number) => (done === all ? '✓ 100%' : `${Math.floor((100 * done) / all)}%`);
-  const count = (o: Opening, ps: TreeNode[]) => ps.filter(p => isSolved(o.id, p.key)).length;
+  const label = (done: number, all: number) => (done === all ? '✓ 100%' : `${percent(done, all)}%`);
 
   const installed = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
@@ -74,7 +80,7 @@
     {const o = $derived(screen.opening)}
     <header class="bar"><button class="quiet" onclick={home}>‹ All openings</button></header>
     <h1>{o.name}</h1>
-    <p class="dim">You play {o.side}. {count(o, o.positions)} of {o.positions.length} positions solved.</p>
+    <p class="dim">You play {o.side}. {results(o).filter(r => r.best === r.total).length} of {results(o).length} drills at 100%.</p>
     <button class="main wide" onclick={() => (screen = { name: 'sprint', opening: o, scope: o.name, pool: o.positions })}>
       Sprint <small>3 minutes, best {best(o.name)}</small>
     </button>
@@ -98,8 +104,8 @@
         <li>
           <button onclick={() => (screen = { name: 'drill', opening: o, drill: d })}>
             <span>{d.name}</span>
-            <span class="num">{label(count(o, d.positions), d.positions.length)}</span>
-            <progress max={d.positions.length} value={count(o, d.positions)} aria-label="Solved"></progress>
+            <span class="num">{label(drillBest(d), d.positions.length)}</span>
+            <progress max={d.positions.length} value={drillBest(d)} aria-label="Best run"></progress>
           </button>
         </li>
       {/each}
@@ -110,8 +116,8 @@
         <li>
           <button onclick={() => (screen = { name: 'plans', opening: o })}>
             <span>Find the plan and play it</span>
-            <span class="num">{label(plansDone(o), o.plans.length)}</span>
-            <progress max={o.plans.length} value={plansDone(o)} aria-label="Solved"></progress>
+            <span class="num">{label(plansBest(o), o.plans.length)}</span>
+            <progress max={o.plans.length} value={plansBest(o)} aria-label="Best run"></progress>
           </button>
         </li>
       </ul>
@@ -131,13 +137,13 @@
     {/if}
     <ul class="drills">
       {#each courses() as o (o.id)}
-        {const done = $derived(count(o, o.positions) + plansDone(o))}
-        {const all = $derived(o.positions.length + o.plans.length)}
+        {const done = $derived(sum(results(o).map(r => r.best)))}
+        {const all = $derived(sum(results(o).map(r => r.total)))}
         <li>
           <button onclick={() => show(o)}>
             <span>{o.name} <small class="dim">({o.side})</small></span>
             <span class="num">{label(done, all)}</span>
-            <progress max={all} value={done} aria-label="Solved"></progress>
+            <progress max={all} value={done} aria-label="Best runs"></progress>
           </button>
         </li>
       {/each}
